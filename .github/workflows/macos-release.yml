@@ -1,0 +1,220 @@
+name: macOS release packaging
+
+# Manually dispatched, read-only packaging of an EXISTING release tag for
+# macOS. Builds the tag's source on native GitHub-hosted Mac runners
+# (Apple silicon + Intel) and uploads the .app zips with SHA-256 manifests
+# as workflow artifacts only. The workflow never publishes a release, never
+# creates or moves tags and holds no write permissions (contents: read);
+# release assets are attached by a maintainer from the downloaded artifacts
+# (see docs/RELEASE-MACOS.md). Linux packaging (ci.yml + package-linux.sh)
+# is untouched.
+#
+# Runner labels (verified against the GitHub-hosted runners documentation):
+#   macos-15       — Apple silicon (arm64), macOS 15
+#   macos-15-intel — Intel (x86_64), macOS 15
+# The macos-15 image family is scheduled for deprecation from August 2026
+# (fully unsupported November 2027); when that happens, switch both labels
+# to macos-26 / macos-26-intel — the packaging itself is label-agnostic.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build (e.g. v0.2.0); must exist on the remote'
+        required: true
+        default: 'v0.2.0'
+
+permissions:
+  contents: read
+
+jobs:
+  # Fail-closed tag resolution: the tag must exist on the remote and point
+  # at a commit; the resolved full SHA and the bundle version (tag without
+  # the leading v) are passed to the build jobs. Everything downstream
+  # checks out code by SHA, never by re-resolving the input.
+  validate-tag:
+    name: Validate release tag
+    runs-on: ubuntu-24.04
+    outputs:
+      release_sha: ${{ steps.resolve.outputs.release_sha }}
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Check tag input format (fail closed)
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -eu
+          # Release tags here use a plain ref-safe charset; slashes and
+          # other git-ref metacharacters are rejected so the input can
+          # never become part of an artifact name or a ref expression.
+          if ! printf '%s' "$TAG" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+            echo "invalid tag input: '$TAG' (expected e.g. v0.2.0)" >&2
+            exit 1
+          fi
+
+      - name: Fetch tag from remote and resolve commit SHA (fail closed)
+        id: resolve
+        env:
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          git init -q release-src
+          cd release-src
+          git remote add origin "https://github.com/$REPO"
+          # Fails the job when the tag does not exist on the remote.
+          git fetch -q --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+          # Peel annotated tags down to the commit they point at.
+          sha=$(git rev-parse "refs/tags/$TAG^{commit}")
+          version=${TAG#v}
+          echo "resolved $TAG -> $sha (bundle version $version)"
+          echo "release_sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  package:
+    name: macOS ${{ matrix.arch }} package
+    needs: validate-tag
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: arm64
+          - runner: macos-15-intel
+            arch: x86_64
+    steps:
+      # Packaging scripts, docs and this workflow come from the dispatched
+      # main checkout; ALL application code and data come from the second
+      # checkout below, which is pinned to the release tag commit.
+      - name: Checkout packaging scripts (dispatched main)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Checkout release source (tag commit resolved in validate-tag)
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.validate-tag.outputs.release_sha }}
+          persist-credentials: false
+          path: src
+
+      - name: Set up Go (version from the tagged go.mod)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: src/go.mod
+          cache-dependency-path: src/go.sum
+
+      - name: Assert runner architecture (fail closed on mismatch)
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          actual=$(uname -m)
+          if [ "$actual" != "$EXPECTED_ARCH" ]; then
+            echo "runner architecture $actual does not match expected $EXPECTED_ARCH" >&2
+            exit 1
+          fi
+          sw_vers
+
+      - name: Build, vet, test (tagged source)
+        working-directory: src
+        run: |
+          set -eu
+          go build ./...
+          go vet ./...
+          go test -count=1 ./...
+
+      # Assembles PlasmidViewer.app (native cgo build, Info.plist, enzyme
+      # catalog beside the executable, LICENSE + font notices + README-MAC
+      # in Resources), ad-hoc signs it, zips it with ditto and writes the
+      # SHA-256 manifest. Ad-hoc only: no Developer ID, no notarization, no
+      # Apple credentials anywhere in this workflow.
+      - name: Package .app (zip + SHA-256 manifest)
+        env:
+          VERSION: ${{ needs.validate-tag.outputs.version }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: scripts/package-macos.sh src dist "$VERSION" "$EXPECTED_ARCH"
+
+      - name: Verify package (checksums, unpack, arch, Info.plist, resources, signature)
+        env:
+          VERSION: ${{ needs.validate-tag.outputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          cd dist
+          zip=$(ls plasmidviewer-macos-*-v"$VERSION".zip)
+          shasum -a 256 -c "$zip.sha256"
+          tmp=$(mktemp -d)
+          ditto -x -k "$zip" "$tmp"
+          app="$tmp/PlasmidViewer.app"
+          exe="$app/Contents/MacOS/plasmidviewer"
+          test -f "$app/Contents/Info.plist"
+          test -x "$exe"
+          # native single-architecture Mach-O for this runner
+          [ "$(lipo -archs "$exe")" = "$ARCH" ]
+          plist="$app/Contents/Info.plist"
+          [ "$(plutil -extract CFBundleIdentifier raw "$plist")" = "io.github.tkachukserg.plasmidviewer3" ]
+          [ "$(plutil -extract CFBundleExecutable raw "$plist")" = "plasmidviewer" ]
+          [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION" ]
+          # catalog beside the executable: the first search path of
+          # rencat.SearchPaths (spec §8)
+          test -f "$app/Contents/MacOS/restriction-enzymes.json"
+          for member in Contents/Resources/LICENSE \
+                        Contents/Resources/README-MAC.txt \
+                        Contents/Resources/notices/LICENSE-NotoSans-OFL.txt \
+                        Contents/Resources/notices/LICENSE-DejaVu.txt; do
+            test -f "$app/$member"
+          done
+          codesign --verify --deep --strict --verbose=2 "$app"
+          rm -rf "$tmp"
+
+      # The GitHub-hosted macOS runners have a logged-in window-server
+      # session, so this is a real native start, not a headless one: the
+      # app must survive startup (GLFW window creation, embedded font load,
+      # catalog load beside the executable) and then terminate on signal.
+      # It verifies process startup only — not visual rendering or user
+      # interaction.
+      - name: Launch probe (native app startup on the runner session)
+        env:
+          VERSION: ${{ needs.validate-tag.outputs.version }}
+        run: |
+          set -eu
+          cd dist
+          zip=$(ls plasmidviewer-macos-*-v"$VERSION".zip)
+          tmp=$(mktemp -d)
+          log=$(mktemp)
+          ditto -x -k "$zip" "$tmp"
+          exe="$tmp/PlasmidViewer.app/Contents/MacOS/plasmidviewer"
+          "$exe" >"$log" 2>&1 &
+          pid=$!
+          alive=0
+          i=0
+          while [ "$i" -lt 40 ]; do
+            if ! kill -0 "$pid" 2>/dev/null; then break; fi
+            sleep 0.5
+            i=$((i + 1))
+          done
+          if kill -0 "$pid" 2>/dev/null; then alive=1; fi
+          kill "$pid" 2>/dev/null || true
+          wait "$pid" 2>/dev/null || true
+          if [ "$alive" -ne 1 ]; then
+            echo "app did not stay running for 20 s; startup log:" >&2
+            cat "$log" >&2
+            exit 1
+          fi
+          echo "launch probe OK: app started and stayed running, terminated on signal"
+          rm -rf "$tmp" "$log"
+
+      # Artifacts only: the workflow holds no write access and attaches
+      # nothing to the release; a maintainer downloads these and attaches
+      # them to the existing release manually (docs/RELEASE-MACOS.md).
+      - name: Upload artifact (zip + SHA-256 manifest)
+        uses: actions/upload-artifact@v7
+        with:
+          name: plasmidviewer-macos-${{ matrix.arch }}-v${{ needs.validate-tag.outputs.version }}
+          path: |
+            dist/*.zip
+            dist/*.sha256
+          if-no-files-found: error
+          retention-days: 14
