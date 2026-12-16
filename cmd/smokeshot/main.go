@@ -299,7 +299,7 @@ func checkAnnLayersPath(faces *maprender.Faces, dir string) bool {
 	// group colour even while the group is hidden — that is their job: the
 	// colour is the group's identity, the toggle its visibility. The map
 	// and details evidence therefore counts below the pane.
-	minY := float32(ctl.Settings.Position().Y + ctl.Settings.Size().Height)
+	minY := paneBottomY(ctl.Settings)
 
 	ok := true
 	fail := func(format string, args ...any) {
@@ -733,7 +733,7 @@ func checkSiteLayersPath(faces *maprender.Faces, dir string) bool {
 	img := w.Canvas().Capture()
 	// Below the settings pane: the site colour square keeps showing the
 	// group colour while the layer is hidden, the map evidence must not.
-	minY := float32(ctl.Settings.Position().Y + ctl.Settings.Size().Height)
+	minY := paneBottomY(ctl.Settings)
 
 	ok := true
 	fail := func(format string, args ...any) {
@@ -814,7 +814,7 @@ func checkSiteLayersPath(faces *maprender.Faces, dir string) bool {
 	if h := ctl.Map.Size().Height; h < 150 {
 		fail("map height %v with the settings open at 800x600 is too small", h)
 	}
-	minY = float32(ctl.Settings.Position().Y + ctl.Settings.Size().Height)
+	minY = paneBottomY(ctl.Settings)
 	img = w.Canvas().Capture()
 	if n := countNearBelow(img, siteColor, 16, minY); n == 0 {
 		fail("800x600 capture shows no site marks")
@@ -903,7 +903,7 @@ func checkRestrictionPath(faces *maprender.Faces, dir string) bool {
 	w.Show()
 	w.Canvas().Capture() // settle the first layout
 	img := w.Canvas().Capture()
-	minY := float32(ctl.Settings.Position().Y + ctl.Settings.Size().Height)
+	minY := paneBottomY(ctl.Settings)
 
 	ok := true
 	fail := func(format string, args ...any) {
@@ -1554,6 +1554,20 @@ func countNear(img image.Image, target color.RGBA, tol uint32) int {
 func within(v, t uint32, tol uint32) bool {
 	d := int32(v) - int32(t)
 	return d >= -int32(tol) && d <= int32(tol)
+}
+
+// paneBottomY returns the bottom edge of an open settings pane in capture
+// coordinates. The capture paints at canvas-absolute positions and the
+// software canvas behind the test driver insets the whole content by the
+// theme padding (the content root sits at (padding, padding), see the
+// fyne software driver's doResize), so the pane's Position().Y is above
+// where it actually paints: Position().Y + Size().Height cuts into the
+// pane and counts the bottom corners of the layer colour squares — which
+// legitimately keep showing their group colour while the group is hidden —
+// as hidden-layer pixels. AbsolutePositionForObject is the capture-
+// coordinate pattern the marker-drag and rotation proofs in this file use.
+func paneBottomY(pane fyne.CanvasObject) float32 {
+	return fyne.CurrentApp().Driver().AbsolutePositionForObject(pane).Y + pane.Size().Height
 }
 
 // countNearBelow counts the colours within tol of target below minY: the
