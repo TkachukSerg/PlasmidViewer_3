@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "source": "Recognition motifs verified 2026-06-08 against the REBASE-derived enzyme dictionary bundled with Biopython (Bio/Restriction/Restriction_Dictionary.py, rebase.neb.com identifiers: EcoRI 993, BamHI 185, HindIII 1151, PstI 1536, XbaI 2126, SpeI 1717, SalI 1588, KpnI 1180, SmaI 1704, NotI 1367). See docs/restriction-catalog.md for the schema and the editing rules.",
+  "enzymes": [
+    {"name": "EcoRI", "motif": "GAATTC"},
+    {"name": "BamHI", "motif": "GGATCC"},
+    {"name": "HindIII", "motif": "AAGCTT"},
+    {"name": "PstI", "motif": "CTGCAG"},
+    {"name": "XbaI", "motif": "TCTAGA"},
+    {"name": "SpeI", "motif": "ACTAGT"},
+    {"name": "SalI", "motif": "GTCGAC"},
+    {"name": "KpnI", "motif": "GGTACC"},
+    {"name": "SmaI", "motif": "CCCGGG"},
+    {"name": "NotI", "motif": "GCGGCCGC"}
+  ]
+}

@@ -1,0 +1,11 @@
+LOCUS       pv-len                   500 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  length mismatch fixture
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//

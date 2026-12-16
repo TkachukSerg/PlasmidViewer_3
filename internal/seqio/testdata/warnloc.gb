@@ -1,0 +1,21 @@
+LOCUS       pv-warn                  200 bp    DNA     circular UNF 01-JAN-2020
+DEFINITION  unsupported locations fixture
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+     misc_feature    unknown(10..20)
+                     /label="Участок W1"
+     gene            order(30..40,50..60)
+                     /label="Участок W2"
+     CDS             join(10..20,complement(30..40),50..60)
+                     /label="Участок W3"
+     gene            gap(70..80)
+                     /label="Участок W4"
+     CDS             90..120
+                     /label="Участок OK"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//

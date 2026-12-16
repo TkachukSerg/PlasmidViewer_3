@@ -1,0 +1,14 @@
+LOCUS       pv-adj                   200 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  adjacent feature lines fixture
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+     gene            10..20
+     CDS             30..40
+                     /label="Участок adj2"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//

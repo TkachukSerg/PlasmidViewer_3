@@ -1,0 +1,12 @@
+LOCUS       pv-unfixed                 200 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  adjacent line with unsupported location fixture
+FEATURES             Location/Qualifiers
+     source          1..200
+     gene            10..20
+     misc_feature    unknown(1..5)
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//

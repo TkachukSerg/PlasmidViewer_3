@@ -1,0 +1,7 @@
+LOCUS       pv-emptyseq                1 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  empty sequence fixture
+FEATURES             Location/Qualifiers
+     source          1..1
+                     /organism="neutral synthetic"
+ORIGIN
+//

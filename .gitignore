@@ -1,0 +1,5 @@
+# macOS AppleDouble sidecar files (._name), created by some archivers and SMB/FAT shares
+._*
+
+# CI packaging output (scripts/package-linux.sh)
+dist/

@@ -1,0 +1,48 @@
+LOCUS       pv-multi-1               200 bp    DNA     circular UNF 01-JAN-2020
+DEFINITION  neutral synthetic record one
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+                     /mol_type="genomic DNA"
+     gene            10..50
+                     /gene="Участок A"
+     CDS             complement(60..80)
+                     /label="Участок B"
+                     /gene="gB"
+                     /product="product B"
+     CDS             join(100..120,150..180)
+                     /product="Участок C"
+     gene            42
+                     /note="single position"
+     CDS             <30..>50
+                     /note="partial both ends"
+     misc_feature    40..60
+                     /note="overlap with the gene above"
+     CDS             190..200
+                     /label="Участок D 
+                     second part"
+     CDS             complement(join(20..30,100..110))
+                     /label="Участок E"
+     gene            195..>200
+                     /note="three prime partial"
+     misc_feature    join(180..190,1..10)
+                     /label="Участок H"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//
+LOCUS       pv-multi-2               100 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  neutral synthetic record two
+FEATURES             Location/Qualifiers
+     source          1..100
+                     /organism="neutral synthetic"
+     CDS             5..15
+                     /gene="Участок F"
+     CDS             complement(20..>30)
+                     /gene="Участок G"
+ORIGIN
+          1 tgcatgcatg catgcatgca tgcatgcatg catgcatgca tgcatgcatg catgcatgca
+         61 tgcatgcatg catgcatgca tgcatgcatg catgcatgca
+//

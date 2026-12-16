@@ -1,0 +1,18 @@
+LOCUS       pv-trunc-1                 200 bp    DNA     circular UNF 01-JAN-2020
+DEFINITION  complete record followed by a truncated one
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//
+LOCUS       pv-trunc-2                 100 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  truncated record: the file ends without a closing // line
+FEATURES             Location/Qualifiers
+     source          1..100
+                     /organism="neutral synthetic"
+ORIGIN
+          1 acgtacgtac gtacgtacgt

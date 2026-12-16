@@ -1,0 +1,26 @@
+LOCUS       pv-multiwarn-1             200 bp    DNA     circular UNF 01-JAN-2020
+DEFINITION  per-record warning fixture
+FEATURES             Location/Qualifiers
+     source          1..200
+                     /organism="neutral synthetic"
+     misc_feature    unknown(10..20)
+                     /label="Участок W"
+     CDS             90..120
+                     /label="Участок OK"
+ORIGIN
+          1 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+         61 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        121 acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt acgtacgtac gtacgtacgt
+        181 acgtacgtac gtacgtacgt
+//
+LOCUS       pv-multiwarn-2             100 bp    DNA     linear   UNF 01-JAN-2020
+DEFINITION  clean second entry without warnings
+FEATURES             Location/Qualifiers
+     source          1..100
+                     /organism="neutral synthetic"
+     CDS             5..15
+                     /gene="Участок F"
+ORIGIN
+          1 tgcatgcatg catgcatgca tgcatgcatg catgcatgca tgcatgcatg catgcatgca
+         61 tgcatgcatg catgcatgca tgcatgcatg catgcatgca
+//

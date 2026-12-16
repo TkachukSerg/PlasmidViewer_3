@@ -1,0 +1,291 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: gofmt, build, vet, test, smokeshot
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go (version from go.mod)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # Same toolchain list as README «Сборка: требования на Linux»:
+      # GCC + pkg-config for the cgo GLFW build, X11/GL headers for
+      # go-gl/glfw and go-gl/gl. The pinned go-gl/glfw v0.1.0-pre.2
+      # compiles both X11 and Wayland platform sources with no build
+      # tags (-D_GLFW_X11 -D_GLFW_WAYLAND): wl_platform.h needs
+      # wayland-client-core.h from libwayland-dev and the link needs
+      # -lwayland-client/-lwayland-cursor/-lwayland-egl. The pkg-config
+      # check fails the job if a development package is missing.
+      - name: Install build dependencies (GCC, pkg-config, X11/GL/Wayland headers)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc \
+            pkg-config \
+            libx11-dev \
+            libxcursor-dev \
+            libxinerama-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxxf86vm-dev \
+            libgl1-mesa-dev \
+            libxkbcommon-dev \
+            libwayland-dev
+          pkg-config --exists x11 xcursor xinerama xi xrandr xxf86vm gl xkbcommon wayland-client wayland-cursor wayland-egl
+
+      - name: Check gofmt (fail on unformatted files)
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files are not gofmt-formatted:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Build
+        run: go build ./...
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test -count=1 ./...
+
+      # The Fyne test driver paints with the software painter, so no
+      # display is needed; captures go to a fresh temp directory.
+      - name: Smokeshot (headless, fresh temp dir)
+        env:
+          DISPLAY: ""
+        run: |
+          out_dir=$(mktemp -d)
+          go run ./cmd/smokeshot "$out_dir"
+
+  # Linux x86-64 package for review (not a public release asset): built
+  # from the checked-out code by scripts/package-linux.sh after the test
+  # gate above, uploaded as a workflow artifact only — no releases, no
+  # tags, nothing attached to v0.2.0.
+  package:
+    name: Linux x86-64 package
+    needs: go
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go (version from go.mod)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # Same toolchain list as the go job (see its comment): GCC +
+      # pkg-config + X11/GL/Wayland headers for the cgo GLFW build.
+      - name: Install build dependencies (GCC, pkg-config, X11/GL/Wayland headers)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc \
+            pkg-config \
+            libx11-dev \
+            libxcursor-dev \
+            libxinerama-dev \
+            libxi-dev \
+            libxrandr-dev \
+            libxxf86vm-dev \
+            libgl1-mesa-dev \
+            libxkbcommon-dev \
+            libwayland-dev
+          pkg-config --exists x11 xcursor xinerama xi xrandr xxf86vm gl xkbcommon wayland-client wayland-cursor wayland-egl
+
+      # Produces dist/plasmidviewer-linux-x86_64-<short-sha>.tar.gz plus
+      # the .sha256 manifest. Tar metadata is normalized (sorted names,
+      # fixed mtime, uid/gid 0) so the instructions reproduce the archive
+      # layout; byte-for-byte reproducibility of the binary is not claimed.
+      - name: Package (build + tar.gz + SHA-256 manifest)
+        run: scripts/package-linux.sh dist
+
+      - name: Verify archive members and checksums
+        run: |
+          set -eu
+          cd dist
+          sha256sum -c plasmidviewer-linux-x86_64-*.tar.gz.sha256
+          tmp=$(mktemp -d)
+          tar -xzf plasmidviewer-linux-x86_64-*.tar.gz -C "$tmp"
+          dir=$(echo "$tmp"/plasmidviewer-linux-x86_64-*/)
+          ( cd "$dir" && sha256sum -c SHA256SUMS.txt )
+          for member in plasmidviewer LICENSE restriction-enzymes.json \
+                        README-LINUX.txt SHA256SUMS.txt \
+                        notices/LICENSE-NotoSans-OFL.txt notices/LICENSE-DejaVu.txt; do
+            test -f "$dir$member"
+          done
+          rm -rf "$tmp"
+
+      # Review artifact with short retention; the default zipped upload
+      # does not preserve file permissions (documented upload-artifact
+      # behavior), the runtime job restores the executable bit itself.
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: plasmidviewer-linux-x86_64
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Clean-runtime check without Go: fresh ubuntu:24.04 container, only
+  # runtime packages installed, artifact consumed from the package job.
+  runtime-verify:
+    name: Runtime verification (ubuntu:24.04, no Go)
+    needs: package
+    runs-on: ubuntu-24.04
+    container: ubuntu:24.04
+    steps:
+      - name: Download package artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: plasmidviewer-linux-x86_64
+          path: dist
+
+      # Runtime libraries only — no Go toolchain, no -dev headers.
+      - name: Install runtime packages only
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            libx11-6 \
+            libxcursor1 \
+            libxinerama1 \
+            libxi6 \
+            libxrandr2 \
+            libxxf86vm1 \
+            libgl1 \
+            libglx-mesa0 \
+            libgl1-mesa-dri \
+            libxkbcommon0 \
+            libwayland-client0 \
+            libwayland-cursor0 \
+            libwayland-egl1 \
+            xvfb \
+            xauth \
+            x11-utils
+
+      - name: Verify checksum, members and dynamic dependencies
+        run: |
+          set -eu
+          cd dist
+          sha256sum -c plasmidviewer-linux-x86_64-*.tar.gz.sha256
+          tar -xzf plasmidviewer-linux-x86_64-*.tar.gz
+          dir=$(echo plasmidviewer-linux-x86_64-*/)
+          bin="$dir/plasmidviewer"
+          ( cd "$dir" && sha256sum -c SHA256SUMS.txt )
+          for member in LICENSE restriction-enzymes.json README-LINUX.txt \
+                        SHA256SUMS.txt \
+                        notices/LICENSE-NotoSans-OFL.txt notices/LICENSE-DejaVu.txt; do
+            test -f "$dir$member"
+          done
+          # zipped artifact upload does not preserve permissions;
+          # restore the executable bit before running anything
+          chmod +x "$bin"
+          # ldd covers link-time deps (libGL, libwayland-client, libc);
+          # GLFW dlopen's the X11 extension libs at window start, which
+          # the GUI probe below covers
+          if ldd "$bin" | grep -q 'not found'; then
+            echo "missing shared libraries:" >&2
+            ldd "$bin" >&2
+            exit 1
+          fi
+          echo "ldd: all shared libraries resolved"
+
+      # Loader/CLI level only — no display, no window: -help exits in the
+      # flag package (rc 0) before any GUI work; -mode bogus runs
+      # embedded-font loading (internal/fontres) and demo-record setup,
+      # then exits 2 before app.NewWithID. The GUI itself is probed in
+      # the next step.
+      - name: Non-GUI CLI/loader probes
+        run: |
+          set -eu
+          bin=$(ls dist/plasmidviewer-linux-x86_64-*/plasmidviewer)
+          set +e
+          out=$("$bin" -help 2>&1); rc=$?
+          set -e
+          test "$rc" -eq 0
+          printf '%s' "$out" | grep -q 'Usage of'
+          set +e
+          out=$("$bin" -mode bogus 2>&1); rc=$?
+          set -e
+          test "$rc" -eq 2
+          printf '%s' "$out" | grep -q 'unknown -mode'
+          echo "CLI/loader probes OK"
+
+      # Isolated X11 start in the CI-only container: own Xvfb display :99
+      # with its own XAUTHORITY cookie, own application PID; readiness is
+      # the window appearing in the X server's window tree (xwininfo),
+      # not a fixed sleep. Software GL (llvmpipe): the container has no GPU.
+      - name: GUI start probe (Xvfb :99, xauth, own PID, window readiness)
+        run: |
+          set -eu
+          bin=$(ls dist/plasmidviewer-linux-x86_64-*/plasmidviewer)
+          XAUTHORITY=$(mktemp)
+          export XAUTHORITY
+          xauth -f "$XAUTHORITY" add :99 . "$(mcookie)"
+          chmod 600 "$XAUTHORITY"
+          Xvfb :99 -screen 0 1280x800x24 -auth "$XAUTHORITY" -nolisten tcp >/tmp/xvfb.log 2>&1 &
+          xvfb_pid=$!
+          app_pid=""
+          cleanup() {
+            if [ -n "$app_pid" ]; then
+              kill "$app_pid" 2>/dev/null || true
+            fi
+            kill "$xvfb_pid" 2>/dev/null || true
+            rm -f "$XAUTHORITY"
+          }
+          trap cleanup EXIT
+          # readiness: X socket exists and xdpyinfo succeeds (bounded poll)
+          i=0
+          while [ "$i" -lt 50 ]; do
+            if [ -S /tmp/.X11-unix/X99 ] && DISPLAY=:99 XAUTHORITY="$XAUTHORITY" xdpyinfo >/dev/null 2>&1; then
+              break
+            fi
+            i=$((i+1)); sleep 0.2
+          done
+          DISPLAY=:99 XAUTHORITY="$XAUTHORITY" xdpyinfo >/dev/null
+          LIBGL_ALWAYS_SOFTWARE=1 DISPLAY=:99 XAUTHORITY="$XAUTHORITY" \
+            "$bin" >/tmp/app.log 2>&1 &
+          app_pid=$!
+          # readiness: the viewer window appears in the X window tree
+          ready=0
+          i=0
+          while [ "$i" -lt 300 ]; do
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              echo "app exited before the window appeared:" >&2
+              cat /tmp/app.log >&2
+              exit 1
+            fi
+            if DISPLAY=:99 XAUTHORITY="$XAUTHORITY" xwininfo -root -tree 2>/dev/null | grep -q PlasmidViewer; then
+              ready=1
+              break
+            fi
+            i=$((i+1)); sleep 0.2
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "PlasmidViewer window did not appear within 60 s:" >&2
+            cat /tmp/app.log >&2
+            exit 1
+          fi
+          kill "$app_pid"
+          wait "$app_pid" 2>/dev/null || true
+          echo "GUI probe OK: window appeared on Xvfb :99, process terminated"
