@@ -8,7 +8,7 @@ import (
 	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
-// This file pins the GenBank import behaviours documented in README.md
+// This file pins the GenBank import behaviours documented in README.ru.md
 // «Ограничения разбора» to the actual observable outcome of seqio.Parse:
 // the repaired handling of "=" inside /label values (the old silent
 // truncation is fixed; the assertions are the regression guard) and the
