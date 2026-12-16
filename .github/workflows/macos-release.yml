@@ -9,6 +9,17 @@ name: macOS release packaging
 # (see docs/RELEASE-MACOS.md). Linux packaging (ci.yml + package-linux.sh)
 # is untouched.
 #
+# Known runner limitation (observed in run 49933040714 on both macos-15
+# labels): GLFW window creation panics with the exact error
+#   panic: FormatUnavailable: NSGL: Failed to find a suitable pixel format
+# because the GitHub-hosted macOS VMs provide no suitable NSGL pixel
+# format. The GUI launch probe therefore tolerates ONLY that exact failure
+# as best-effort (with a warning annotation) so the candidate artifacts
+# still upload; every other launch failure stays fatal and no launch pass
+# is claimed in that case. Artifacts produced under this limitation are
+# candidates for manual verification on a real Mac and must not be
+# published before a real Finder/GUI check passes.
+#
 # Runner labels (verified against the GitHub-hosted runners documentation):
 #   macos-15       — Apple silicon (arm64), macOS 15
 #   macos-15-intel — Intel (x86_64), macOS 15
@@ -137,7 +148,12 @@ jobs:
           EXPECTED_ARCH: ${{ matrix.arch }}
         run: scripts/package-macos.sh src dist "$VERSION" "$EXPECTED_ARCH"
 
-      - name: Verify package (checksums, unpack, arch, Info.plist, resources, signature)
+      # Strict package verification plus the mandatory packaged CLI probes.
+      # The CLI probes run the packaged binary from the verified unpack;
+      # flag parsing happens before any Fyne/GLFW/window code, so they work
+      # on every runner regardless of the graphics session and a failure
+      # here means the packaged binary itself is broken — fatal.
+      - name: Verify package (checksums, unpack, arch, Info.plist, resources, signature, packaged CLI probes)
         env:
           VERSION: ${{ needs.validate-tag.outputs.version }}
           ARCH: ${{ matrix.arch }}
@@ -172,15 +188,38 @@ jobs:
             test -f "$app/$member"
           done
           codesign --verify --deep --strict --verbose=2 "$app"
+          # Mandatory packaged CLI probes on the verified unpack:
+          #   -help        -> exit 0 through the flag package, usage text
+          #   -not-a-real-flag -> exit 2, "flag provided but not defined"
+          set +e
+          out=$("$exe" -help 2>&1); rc=$?
+          set -e
+          if [ "$rc" -ne 0 ] || ! printf '%s' "$out" | grep -q 'Usage of'; then
+            echo "packaged CLI probe failed: -help exited $rc (expected 0 with usage); output:" >&2
+            printf '%s\n' "$out" >&2
+            exit 1
+          fi
+          set +e
+          out=$("$exe" -not-a-real-flag 2>&1); rc=$?
+          set -e
+          if [ "$rc" -eq 0 ] || ! printf '%s' "$out" | grep -q 'not defined'; then
+            echo "packaged CLI probe failed: invalid flag exited $rc (expected non-zero); output:" >&2
+            printf '%s\n' "$out" >&2
+            exit 1
+          fi
+          echo "packaged CLI probe OK: -help exits 0 with usage, invalid flag exits non-zero"
           rm -rf "$tmp"
 
-      # The GitHub-hosted macOS runners have a logged-in window-server
-      # session, so this is a real native start, not a headless one: the
-      # app must survive startup (GLFW window creation, embedded font load,
-      # catalog load beside the executable) and then terminate on signal.
-      # It verifies process startup only — not visual rendering or user
-      # interaction.
-      - name: Launch probe (native app startup on the runner session)
+      # Native GUI start on the runner's window-server session. Best-effort
+      # ONLY for the exact known NSGL error (see the header comment): when
+      # the app dies with exactly that panic, the step annotates the run
+      # with a warning and exits 0 so the candidate artifact still uploads —
+      # GUI launch is NOT claimed as passed in that case, and a real Mac
+      # Finder/GUI check is required before any public release. Any other
+      # startup failure remains fatal. When the app does start, this is a
+      # real native start (process startup only — not visual rendering or
+      # user interaction).
+      - name: GUI launch probe (best-effort only for the known NSGL runner error)
         env:
           VERSION: ${{ needs.validate-tag.outputs.version }}
         run: |
@@ -203,17 +242,30 @@ jobs:
           if kill -0 "$pid" 2>/dev/null; then alive=1; fi
           kill "$pid" 2>/dev/null || true
           wait "$pid" 2>/dev/null || true
-          if [ "$alive" -ne 1 ]; then
-            echo "app did not stay running for 20 s; startup log:" >&2
-            cat "$log" >&2
-            exit 1
+          if [ "$alive" -eq 1 ]; then
+            echo "GUI launch probe OK: app started and stayed running, terminated on signal"
+            rm -rf "$tmp" "$log"
+            exit 0
           fi
-          echo "launch probe OK: app started and stayed running, terminated on signal"
+          # The app died during startup. Best-effort applies ONLY to the
+          # exact known NSGL pixel-format panic; anything else is fatal.
+          if grep -qF 'panic: FormatUnavailable: NSGL: Failed to find a suitable pixel format' "$log"; then
+            cat "$log" >&2
+            echo "::warning title=macOS GUI launch NOT verified in CI (known NSGL runner limitation)::The packaged app crashed at window creation on this GitHub-hosted macOS runner with the exact known error panic: FormatUnavailable: NSGL: Failed to find a suitable pixel format - a runner graphics-session limitation, not an app verdict. Build, vet, tests, packaging, strict signature, arch, checksum, catalog symlink and the mandatory packaged CLI probes all passed, but GUI launch did NOT pass in CI and is not claimed. The uploaded artifact is a CANDIDATE only: a real Mac Finder/GUI launch check on a machine with a working graphics session is REQUIRED before any public release."
+            rm -rf "$tmp" "$log"
+            exit 0
+          fi
+          echo "GUI launch probe FAILED: app did not stay running and this is not the known NSGL error; startup log:" >&2
+          cat "$log" >&2
           rm -rf "$tmp" "$log"
+          exit 1
 
       # Artifacts only: the workflow holds no write access and attaches
-      # nothing to the release; a maintainer downloads these and attaches
-      # them to the existing release manually (docs/RELEASE-MACOS.md).
+      # nothing to the release. These are CANDIDATE artifacts: a maintainer
+      # downloads them, verifies the GUI on a real Mac with a working
+      # graphics session (CI could not verify GUI launch when the NSGL
+      # best-effort path was taken), and only then attaches them to the
+      # existing release manually (docs/RELEASE-MACOS.md).
       - name: Upload artifact (zip + SHA-256 manifest)
         uses: actions/upload-artifact@v7
         with:
