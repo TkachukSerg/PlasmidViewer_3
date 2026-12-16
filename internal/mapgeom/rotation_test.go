@@ -14,7 +14,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // rotatedPoint turns p about center by dAngle, the rigid motion the view

@@ -28,12 +28,12 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/recent"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/rencat"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/ui"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/recent"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/rencat"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/ui"
 )
 
 // prefsStore adapts fyne.Preferences — per-app storage under the stable
@@ -54,7 +54,7 @@ func main() {
 	fileFlag := flag.String("file", "", "local GenBank/FASTA file loaded at startup")
 	flag.Parse()
 
-	a := app.NewWithID("io.github.tkachukserg.plasmidviewer2")
+	a := app.NewWithID("io.github.tkachukserg.plasmidviewer3")
 	recents := recent.NewList(recent.NewStore(prefsStore{a.Preferences()}, "recentFiles"))
 
 	faces, err := maprender.NewFaces(12, 13)

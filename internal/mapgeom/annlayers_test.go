@@ -3,8 +3,8 @@ package mapgeom
 import (
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // The annotation-layer tests (spec §6, first slice) verify that Options.Hidden

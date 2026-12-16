@@ -11,8 +11,8 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/fontres"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/fontres"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // Faces holds the parsed embedded fonts and the logical sizes used for

@@ -3,8 +3,8 @@ package maprender
 import (
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // selectHalo is the logical width of the dark selection border around a

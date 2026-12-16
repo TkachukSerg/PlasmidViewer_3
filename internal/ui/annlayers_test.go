@@ -10,9 +10,9 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // The annotation-layer tests (spec §6, first slice) drive the

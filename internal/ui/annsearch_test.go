@@ -12,8 +12,8 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/test"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // annFixture is a neutral circular record for the annotation-search tests:

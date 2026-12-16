@@ -11,11 +11,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/vdraw"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/vdraw"
 )
 
 func testFaces(t *testing.T) *maprender.Faces {

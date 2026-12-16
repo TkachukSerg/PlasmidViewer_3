@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
 )
 
 // TestGenBankDeterministic guards the byte-identical output guarantee: the

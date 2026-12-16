@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 var (

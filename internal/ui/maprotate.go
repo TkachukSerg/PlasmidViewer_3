@@ -14,7 +14,7 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // rotateDeadZonePx is the radius around the ring centre where the pointer

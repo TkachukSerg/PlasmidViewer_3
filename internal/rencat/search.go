@@ -3,7 +3,7 @@ package rencat
 import (
 	"strings"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // Hit is one recognition-site occurrence of one enzyme: a single result

@@ -9,7 +9,7 @@ import (
 
 	polygb "github.com/bebop/poly/io/genbank"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // parseGenBank parses GenBank data with the pinned Poly parser, after the

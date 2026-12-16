@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // These regressions cover the linear-label placement policy: a label never

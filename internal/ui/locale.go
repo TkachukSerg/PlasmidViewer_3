@@ -1,8 +1,8 @@
 package ui
 
 import (
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
 )
 
 // Locale foundation of the bilingual (English/Russian) desktop interface.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // fixedMeasurer reports a constant extent so the layout of the fixtures

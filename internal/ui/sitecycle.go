@@ -32,7 +32,7 @@ import (
 
 	"fyne.io/fyne/v2"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // siteCycleTol is the position tolerance of a continued chain in logical

@@ -28,7 +28,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/aboutres"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/aboutres"
 )
 
 // aboutImageResourceName is the resource name the embedded image bytes are

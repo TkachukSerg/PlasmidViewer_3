@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // Layout constants for the linear view (logical pixels).

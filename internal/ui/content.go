@@ -7,8 +7,8 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
 )
 
 // Controls exposes the interactive handles of the window content so tests

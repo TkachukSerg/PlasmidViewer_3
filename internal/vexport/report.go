@@ -8,8 +8,8 @@ package vexport
 import (
 	"strings"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/vdraw"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/vdraw"
 )
 
 // Report page geometry, in logical points: the report flows on fixed

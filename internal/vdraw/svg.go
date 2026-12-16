@@ -12,7 +12,7 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // SVG is a vector canvas that serializes to an SVG document.

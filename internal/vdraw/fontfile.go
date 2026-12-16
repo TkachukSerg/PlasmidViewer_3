@@ -16,7 +16,7 @@ import (
 	"math"
 	"sync"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/fontres"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/fontres"
 )
 
 // Seg is one segment of a closed glyph contour, in font units (y up).

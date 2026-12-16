@@ -22,10 +22,10 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/vdraw"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/vexport"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/vdraw"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/vexport"
 )
 
 // exportView selects what the export draws, in dialog order.

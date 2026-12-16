@@ -13,9 +13,9 @@ import (
 	"fyne.io/fyne/v2/storage"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/recent"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/recent"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
 )
 
 // openExtensions lists the file extensions the «Открыть…» dialog accepts;

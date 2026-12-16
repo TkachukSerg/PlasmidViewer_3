@@ -20,7 +20,7 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // SiteMarkR is the half-diagonal of the diamond mark in logical pixels.

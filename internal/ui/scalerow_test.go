@@ -19,7 +19,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
 )
 
 // scaleRowRounding is the slack allowed when comparing the laid-out slider

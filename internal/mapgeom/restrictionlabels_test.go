@@ -14,8 +14,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // rectsOverlap reports whether two boxes overlap — the same strict test the

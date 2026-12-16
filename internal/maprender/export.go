@@ -9,7 +9,7 @@ package maprender
 import (
 	"image/color"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // Palette is the map's on-screen colour palette. The vector export scenes

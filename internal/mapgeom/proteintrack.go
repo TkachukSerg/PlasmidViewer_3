@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // Protein track (spec §9): the placement of an imported /translation text

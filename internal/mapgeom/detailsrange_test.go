@@ -10,7 +10,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // TestLinearDetailsMarkerClips checks the clipping contract: a range

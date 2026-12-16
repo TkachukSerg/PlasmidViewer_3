@@ -18,9 +18,9 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
 )
 
 // Panel metrics in logical pixels. The right edge reserves the same marker

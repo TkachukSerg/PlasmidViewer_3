@@ -8,7 +8,7 @@ import (
 	"image/color"
 	"math/rand"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // DemoLength is the length of the demo sequence in bases.

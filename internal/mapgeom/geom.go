@@ -12,7 +12,7 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // Point is a logical-pixel coordinate.

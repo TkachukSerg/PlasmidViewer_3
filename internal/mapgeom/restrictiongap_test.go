@@ -17,8 +17,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/demo"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/demo"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // gapEps is the float tolerance of the exact-pixel spacing assertions.

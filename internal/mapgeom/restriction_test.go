@@ -11,7 +11,7 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // restrictionColorOf is the deterministic display colour of the test

@@ -11,7 +11,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // QueryCharError is the typed cause of a rejected sequence-search query:

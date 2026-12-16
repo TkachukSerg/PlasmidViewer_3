@@ -15,7 +15,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/bigfixture"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/bigfixture"
 )
 
 func main() {

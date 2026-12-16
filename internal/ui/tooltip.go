@@ -22,9 +22,9 @@ import (
 	"golang.org/x/image/font"
 	"golang.org/x/image/math/fixed"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
 )
 
 // Tooltip metrics in logical pixels. tipMargin keeps the box away from the

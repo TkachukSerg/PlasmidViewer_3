@@ -1,4 +1,4 @@
-module github.com/TkachukSerg/PlasmidViewer_2
+module github.com/TkachukSerg/PlasmidViewer_3
 
 go 1.27.3
 

@@ -20,7 +20,7 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // RestrictionSite is one enzyme occurrence prepared for placement: the

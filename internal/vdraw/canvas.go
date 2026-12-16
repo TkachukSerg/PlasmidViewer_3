@@ -14,7 +14,7 @@ package vdraw
 import (
 	"image/color"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // FontKind selects one of the two packaged typefaces (internal/fontres):

@@ -3,7 +3,7 @@ package mapgeom
 import (
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 // The protein-track tests (spec §9) check the placement of an imported

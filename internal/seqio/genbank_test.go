@@ -7,7 +7,7 @@ import (
 
 	polygb "github.com/bebop/poly/io/genbank"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
 )
 
 func openFixture(t *testing.T, name string) *Result {

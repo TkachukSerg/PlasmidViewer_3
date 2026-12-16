@@ -17,7 +17,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/storage"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
 )
 
 // fileMenu owns the file menu and rebuilds its items whenever the recent

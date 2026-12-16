@@ -12,10 +12,10 @@ import (
 	"fmt"
 	"image/color"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/dnadata"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/maprender"
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/vdraw"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/dnadata"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/maprender"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/vdraw"
 )
 
 // Panel palette: the details panel's on-screen colours. The values are

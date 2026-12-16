@@ -8,7 +8,7 @@ package vdraw
 import (
 	"math"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // AppendArc appends points of a circular arc from a0 to a1 (polygonal

@@ -7,7 +7,7 @@ import (
 
 	"golang.org/x/image/font"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // Centre text metrics: the block is drawn at up to centerTextMaxPx logical

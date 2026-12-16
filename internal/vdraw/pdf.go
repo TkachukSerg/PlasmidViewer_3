@@ -15,7 +15,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // PDF is a vector canvas that serializes to a PDF document. The page

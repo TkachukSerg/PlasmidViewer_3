@@ -1,8 +1,8 @@
-# PlasmidViewer_2
+# PlasmidViewer_3
 
 **Русская версия: [README.md](README.md)**
 
-PlasmidViewer_2 is a native viewer for plasmids and linear DNA maps, built
+PlasmidViewer_3 is a native viewer for plasmids and linear DNA maps, built
 on Go + Fyne v2. The map is drawn by a custom widget (vector paths and
 embedded fonts), the app works with local files and never edits anything.
 The interface is bilingual: English and Russian. There is no network
@@ -398,7 +398,7 @@ the app.
 - **Privacy**: only explicit local paths are stored — non-file URIs and
   remote authorities are rejected. The list lives in the application's
   own settings (Fyne preferences under the stable ID
-  `io.github.tkachukserg.plasmidviewer2`) and never leaves the machine;
+  `io.github.tkachukserg.plasmidviewer3`) and never leaves the machine;
   symlinks are not resolved, so a symlinked copy is a separate entry.
 
 ## «Record info…» — the record card

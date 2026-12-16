@@ -21,7 +21,7 @@ import (
 	"fyne.io/fyne/v2/test"
 	"fyne.io/fyne/v2/widget"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/aboutres"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/aboutres"
 )
 
 // The exact credit texts the dialog must show, mirrored from the locale

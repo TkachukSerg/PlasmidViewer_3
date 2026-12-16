@@ -16,7 +16,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/seqio"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/seqio"
 )
 
 // TestOpenErrorTextLocalized checks the display seam of the open

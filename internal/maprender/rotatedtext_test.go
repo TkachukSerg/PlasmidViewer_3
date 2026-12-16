@@ -3,7 +3,7 @@ package maprender
 import (
 	"testing"
 
-	"github.com/TkachukSerg/PlasmidViewer_2/internal/mapgeom"
+	"github.com/TkachukSerg/PlasmidViewer_3/internal/mapgeom"
 )
 
 // TestRenderRotatedLabelMatchesBoxAtAllScales pins the rotated-label paint
