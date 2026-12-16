@@ -126,10 +126,11 @@ jobs:
           go test -count=1 ./...
 
       # Assembles PlasmidViewer.app (native cgo build, Info.plist, enzyme
-      # catalog beside the executable, LICENSE + font notices + README-MAC
-      # in Resources), ad-hoc signs it, zips it with ditto and writes the
-      # SHA-256 manifest. Ad-hoc only: no Developer ID, no notarization, no
-      # Apple credentials anywhere in this workflow.
+      # catalog in Resources with a relative symlink beside the executable,
+      # LICENSE + font notices + README-MAC in Resources), ad-hoc signs it,
+      # zips it with ditto and writes the SHA-256 manifest. Ad-hoc only: no
+      # Developer ID, no notarization, no Apple credentials anywhere in this
+      # workflow.
       - name: Package .app (zip + SHA-256 manifest)
         env:
           VERSION: ${{ needs.validate-tag.outputs.version }}
@@ -157,10 +158,14 @@ jobs:
           [ "$(plutil -extract CFBundleIdentifier raw "$plist")" = "io.github.tkachukserg.plasmidviewer3" ]
           [ "$(plutil -extract CFBundleExecutable raw "$plist")" = "plasmidviewer" ]
           [ "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$VERSION" ]
-          # catalog beside the executable: the first search path of
-          # rencat.SearchPaths (spec §8)
-          test -f "$app/Contents/MacOS/restriction-enzymes.json"
+          # catalog: the real file in Contents/Resources, reachable from the
+          # first search path of rencat.SearchPaths (spec §8) through the
+          # relative symlink beside the executable — a plain unsigned data
+          # file in Contents/MacOS fails codesign --verify --deep --strict
+          test -L "$app/Contents/MacOS/restriction-enzymes.json"
+          [ "$(readlink "$app/Contents/MacOS/restriction-enzymes.json")" = "../Resources/restriction-enzymes.json" ]
           for member in Contents/Resources/LICENSE \
+                        Contents/Resources/restriction-enzymes.json \
                         Contents/Resources/README-MAC.txt \
                         Contents/Resources/notices/LICENSE-NotoSans-OFL.txt \
                         Contents/Resources/notices/LICENSE-DejaVu.txt; do

@@ -26,9 +26,21 @@
 #                                     name, version, APPL package type
 #   Contents/MacOS/plasmidviewer      native cgo build (go build -trimpath)
 #   Contents/MacOS/restriction-enzymes.json
-#                                     external enzyme catalog beside the
-#                                     executable — the first search path of
-#                                     rencat.SearchPaths (spec §8)
+#                                     relative symlink ->
+#                                     ../Resources/restriction-enzymes.json,
+#                                     keeping the external enzyme catalog
+#                                     beside the executable — the first
+#                                     search path of rencat.SearchPaths
+#                                     (spec §8). The symlink resolves inside
+#                                     the signed bundle; the catalog data
+#                                     itself must NOT sit as a plain file in
+#                                     Contents/MacOS: codesign --verify
+#                                     --deep --strict rejects unsigned data
+#                                     files there ("code object is not
+#                                     signed at all" on macOS 15).
+#   Contents/Resources/restriction-enzymes.json
+#                                     external enzyme catalog — the actual
+#                                     static data (symlink target)
 #   Contents/Resources/LICENSE        root MIT license, verbatim copy
 #   Contents/Resources/README-MAC.txt install/run notes
 #   Contents/Resources/notices/       embedded-font license notices, verbatim
@@ -123,10 +135,16 @@ cat > "$stage/$app_name/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-# App data from the source tree (the release tag): the catalog beside the
-# executable is the first search path of rencat.SearchPaths, so editing it
-# and restarting applies without a rebuild, exactly like the Linux package.
+# App data from the source tree (the release tag). The catalog data lives in
+# Contents/Resources and only a relative symlink sits beside the executable:
+# a plain unsigned data file in Contents/MacOS fails codesign --verify
+# --deep --strict ("code object is not signed at all" on macOS 15). The
+# symlink keeps the catalog on the first search path of rencat.SearchPaths
+# and resolves inside the signed bundle, so editing it and restarting
+# applies without a rebuild, exactly like the Linux package.
 cp "$src/restriction-enzymes.json" \
+   "$stage/$app_name/Contents/Resources/restriction-enzymes.json"
+ln -s ../Resources/restriction-enzymes.json \
    "$stage/$app_name/Contents/MacOS/restriction-enzymes.json"
 cp "$src/LICENSE" "$stage/$app_name/Contents/Resources/LICENSE"
 cp "$src/internal/fontres/LICENSE-NotoSans-OFL.txt" \
@@ -145,6 +163,31 @@ mkdir -p "$out_dir"
 out_dir=$(CDPATH= cd -- "$out_dir" && pwd)
 ( cd "$stage" && ditto -c -k --keepParent "$app_name" "$out_dir/$name.zip" )
 ( cd "$out_dir" && shasum -a 256 "$name.zip" > "$name.zip.sha256" )
+
+# Fail closed if the zip lost the catalog symlink or its target: the lookup
+# beside the executable (the first search path of rencat.SearchPaths)
+# depends on both. ditto preserves the symlink in the archive.
+unpack=$(mktemp -d)
+trap 'rm -rf "$stage" "$unpack"' EXIT
+ditto -x -k "$out_dir/$name.zip" "$unpack"
+cat_link="$unpack/$app_name/Contents/MacOS/restriction-enzymes.json"
+cat_file="$unpack/$app_name/Contents/Resources/restriction-enzymes.json"
+if [ ! -L "$cat_link" ]; then
+  echo "zip lost the catalog symlink: Contents/MacOS/restriction-enzymes.json" >&2
+  exit 1
+fi
+if [ "$(readlink "$cat_link")" != "../Resources/restriction-enzymes.json" ]; then
+  echo "catalog symlink is not the expected relative link ../Resources/restriction-enzymes.json" >&2
+  exit 1
+fi
+if [ ! -f "$cat_file" ]; then
+  echo "catalog target is missing after unpack: Contents/Resources/restriction-enzymes.json" >&2
+  exit 1
+fi
+if ! cmp -s "$src/restriction-enzymes.json" "$cat_file"; then
+  echo "catalog target differs from the source catalog after unpack" >&2
+  exit 1
+fi
 
 echo "$out_dir/$name.zip"
 echo "$out_dir/$name.zip.sha256"

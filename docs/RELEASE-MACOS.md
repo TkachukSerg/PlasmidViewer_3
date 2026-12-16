@@ -24,13 +24,21 @@ packaging (`ci.yml` + `scripts/package-linux.sh`) is untouched.
   `scripts/package-macos.sh` assembles `PlasmidViewer.app`:
   - `Contents/Info.plist` — identifier `io.github.tkachukserg.plasmidviewer3`
     (the same ID `app.NewWithID` uses), executable name, version from the tag;
-  - the enzyme catalog beside the executable (`Contents/MacOS/`), the first
-    search path of `rencat.SearchPaths` — editing it after install works
-    without a rebuild, like the Linux package;
+  - the enzyme catalog: the actual file under `Contents/Resources/` with a
+    relative symlink `Contents/MacOS/restriction-enzymes.json ->
+    ../Resources/restriction-enzymes.json`, keeping it on the first search
+    path of `rencat.SearchPaths` — editing it after install works without a
+    rebuild, like the Linux package. A plain unsigned data file in
+    `Contents/MacOS/` is rejected by `codesign --verify --deep --strict`
+    ("code object is not signed at all" on macOS 15); a symlink that
+    resolves inside the signed bundle is what ships;
   - `LICENSE`, font notices and `README-MAC.txt` under `Contents/Resources/`;
-  - ad-hoc signing (`codesign --sign -`), verified immediately in the script.
+  - ad-hoc signing (`codesign --sign -`), verified immediately in the
+    script, which also unpacks the finished zip and fails closed if the
+    catalog symlink or its target is missing.
 - CI verification: SHA-256 manifest check, unpack, single-architecture check
   (`lipo -archs`), Info.plist identifier/executable/version, bundled members,
+  the catalog symlink and its target after unpack,
   `codesign --verify --deep --strict`, and a native launch probe — the
   macOS runners have a window-server session, so the app is really started
   and must stay running until killed (process startup only; not visual
@@ -45,8 +53,9 @@ packaging (`ci.yml` + `scripts/package-linux.sh`) is untouched.
   documented for users in `docs/README-MAC.txt`; no Gatekeeper bypass is
   performed anywhere.
 - No app icon (`.icns`) is bundled; the app shows the generic icon.
-- `LSMinimumSystemVersion` is set to 11.0 (conservative; not tested on
-  older macOS).
+- `LSMinimumSystemVersion` is set to 11.0 as a declaration only; packaging
+  and verification ran on GitHub-hosted macOS 15 runners only, and no
+  compatibility with other macOS versions is claimed.
 - The launch probe verifies native process startup, not GUI correctness.
 
 ## Dispatch and attach (maintainer steps, outside the workflow)

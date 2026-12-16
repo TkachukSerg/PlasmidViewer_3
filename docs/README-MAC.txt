@@ -23,11 +23,14 @@ Bundle contents:
   Contents/MacOS/plasmidviewer
                     native arm64 / x86_64 executable (cgo build)
   Contents/MacOS/restriction-enzymes.json
-                    external enzyme catalog (restriction-sites layer), read
-                    beside the executable at startup; editing it and
-                    restarting applies without a rebuild. A missing or
+                    relative symlink to ../Resources/restriction-enzymes.json,
+                    so the external enzyme catalog (restriction-sites layer)
+                    is still found beside the executable at startup; editing
+                    it and restarting applies without a rebuild. A missing or
                     invalid file disables only that layer — the rest of the
                     viewer works as usual.
+  Contents/Resources/restriction-enzymes.json
+                    the enzyme catalog itself — the symlink target
   Contents/Resources/LICENSE
                     MIT license for the application code
   Contents/Resources/README-MAC.txt
@@ -45,11 +48,11 @@ Signing status (important):
   are used in the build. Consequences:
 
   - macOS Gatekeeper may object on first launch. If it does, control-click
-    (right-click) the app, choose «Open» and confirm. Do not disable
-    Gatekeeper system-wide — it is not required for this app.
-  - Downloaded files may carry a quarantine attribute; it can be removed
-    for this app only with:
-        xattr -d com.apple.quarantine PlasmidViewer.app
+    (right-click) the app, choose «Open» and confirm. If the system still
+    blocks the app, open System Settings → Privacy & Security and use the
+    «Open Anyway» control for the blocked app — that is Apple's intended
+    override path. Do not disable Gatekeeper system-wide — it is not
+    required for this app.
 
 Command-line flags (same behaviour as the Linux build; launch the binary
 directly instead of «open» to pass them):
@@ -63,6 +66,7 @@ directly instead of «open» to pass them):
   ... -help         flag help (always in English)
 
 Not covered (not claimed): an app icon is not bundled (the app shows the
-generic one), the minimum macOS version is declared as 11.0 but was not
-tested on older systems, and the build was verified on GitHub-hosted macOS
-runners only.
+generic one), and macOS compatibility was verified on GitHub-hosted macOS
+15 runners only (arm64 and x86_64); the LSMinimumSystemVersion 11.0 in
+Info.plist is a declaration only — no other macOS version was tested, so
+no compatibility with them is claimed.
