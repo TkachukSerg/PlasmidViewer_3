@@ -57,6 +57,7 @@ import (
 	"debug/pe"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"image"
@@ -208,7 +209,11 @@ func run() error {
 		return err
 	}
 	manifestPath := filepath.Join(stage, "manifest.xml")
-	if err := os.WriteFile(manifestPath, []byte(appManifest(meta)), 0o644); err != nil {
+	manifestXML, err := appManifest(meta)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(manifestPath, []byte(manifestXML), 0o644); err != nil {
 		return err
 	}
 	versionInfoPath := filepath.Join(stage, "versioninfo.json")
@@ -363,13 +368,70 @@ func gitShortSHA(root string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+// combinedAppVersion renders the four-component assembly version Windows
+// side-by-side requires from the FyneApp.toml tuple, mirroring Fyne's own
+// packager (cmd/fyne/internal/commands: combinedVersion): pad the version
+// to at least three dot-separated parts, then append the build number
+// ("1.0.0" with build 1 -> "1.0.0.1"). The result must be exactly four
+// decimal components; anything else (non-numeric parts, more than three
+// version parts, a negative build) would embed a manifest Windows rejects
+// at launch with "side-by-side configuration is incorrect", so the
+// packager fails closed instead.
+func combinedAppVersion(m appMeta) (string, error) {
+	parts := strings.Split(m.version, ".")
+	if len(parts) > 3 {
+		return "", fmt.Errorf("Version %q has more than three parts — the assembly version must be four decimal components (e.g. 1.0.0.1)", m.version)
+	}
+	for len(parts) < 3 {
+		parts = append(parts, "0")
+	}
+	combined := strings.Join(parts, ".") + "." + strconv.Itoa(m.build)
+	for _, part := range strings.Split(combined, ".") {
+		if part == "" {
+			return "", fmt.Errorf("assembly version %q from Version %q + Build %d is not four decimal components", combined, m.version, m.build)
+		}
+		for _, r := range part {
+			if r < '0' || r > '9' {
+				return "", fmt.Errorf("assembly version %q from Version %q + Build %d is not four decimal components", combined, m.version, m.build)
+			}
+		}
+	}
+	return combined, nil
+}
+
 // appManifest mirrors the minimal assembly identity Fyne's own Windows
-// packager writes (cmd/fyne/internal/templates: app.manifest).
-func appManifest(m appMeta) string {
-	return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+// packager writes (cmd/fyne/internal/templates: app.manifest), which
+// renders {{.CombinedVersion}} — the four-component version Windows
+// side-by-side requires, not the raw FyneApp.toml Version. Emitting the
+// three-part Version made packaged exes fail to launch with "side-by-side
+// configuration is incorrect" (CI run 50536185892).
+func appManifest(m appMeta) (string, error) {
+	version, err := combinedAppVersion(m)
+	if err != nil {
+		return "", err
+	}
+	var name strings.Builder
+	xml.EscapeText(&name, []byte(m.name))
+	doc := `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0" xmlns:asmv3="urn:schemas-microsoft-com:asm.v3">
-<assemblyIdentity version="` + m.version + `" processorArchitecture="*" name="` + m.name + `" type="win32"/>
+<assemblyIdentity version="` + version + `" processorArchitecture="*" name="` + name.String() + `" type="win32"/>
 </assembly>`
+	// Lightweight explicit serialization check: the bytes handed to
+	// goversioninfo must parse and carry exactly the computed version, so a
+	// template drift fails the packager instead of shipping a manifest
+	// Windows rejects at launch.
+	var parsed struct {
+		Identity struct {
+			Version string `xml:"version,attr"`
+		} `xml:"assemblyIdentity"`
+	}
+	if err := xml.Unmarshal([]byte(doc), &parsed); err != nil {
+		return "", fmt.Errorf("generated manifest does not parse: %w", err)
+	}
+	if parsed.Identity.Version != version {
+		return "", fmt.Errorf("generated manifest assembly version = %q, want %q", parsed.Identity.Version, version)
+	}
+	return doc, nil
 }
 
 // versionInfoJSON is the goversioninfo config file; the numeric version
