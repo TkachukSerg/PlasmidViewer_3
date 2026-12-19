@@ -147,6 +147,20 @@ releases and attaches nothing to tags. Other distributions and
 architectures are not claimed. The archive contents and verification
 steps — in [docs/README-LINUX.txt](docs/README-LINUX.txt).
 
+A **Windows x64** release candidate is packaged by the manually
+dispatched `windows-release` workflow (`.github/workflows/windows-release.yml`):
+it builds `plasmidviewer-windows-x64-<sha>.zip` — a single portable
+GUI-subsystem `plasmidviewer.exe` (no console on normal launch, embedded
+icon/manifest/version info, system-DLL imports only) plus `LICENSE`, the
+`restriction-enzymes.json` sidecar, `README-WINDOWS.txt`, the embedded-font
+licenses and `SHA256SUMS.txt`, with SHA-256 manifests. CI verifies the test
+gate, the PE structure and the non-GUI CLI probes; the GUI launch itself is
+verified manually on a real Windows machine before any public release (the
+exe is unsigned — SmartScreen may warn). Workflow details and the local
+cross-build recipe — in [docs/RELEASE-WINDOWS.md](docs/RELEASE-WINDOWS.md);
+package contents and quick start — in
+[docs/README-WINDOWS.txt](docs/README-WINDOWS.txt).
+
 ## Interface
 
 ### Window and toolbar
@@ -465,3 +479,7 @@ Sans — OFL, DejaVu Sans Mono — DejaVu); their license texts live in
 - Restriction catalog — schema and editing rules:
   [docs/restriction-catalog.md](docs/restriction-catalog.md)
 - Linux package contents: [docs/README-LINUX.txt](docs/README-LINUX.txt)
+- Windows package contents and quick start:
+  [docs/README-WINDOWS.txt](docs/README-WINDOWS.txt)
+- Windows packaging workflow and candidate policy:
+  [docs/RELEASE-WINDOWS.md](docs/RELEASE-WINDOWS.md)

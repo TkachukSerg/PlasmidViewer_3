@@ -1,0 +1,205 @@
+name: Windows release packaging
+
+# Manually dispatched, read-only packaging of a Windows x64 release
+# CANDIDATE. The branch or tag selected at dispatch resolves to a commit
+# (github.sha; for a tag, the commit the tag points at) and the job
+# checks out exactly that SHA. It builds on a native GitHub-hosted
+# Windows runner with a mingw-w64 GCC toolchain for the cgo Fyne/GLFW
+# build, runs the full test gate, packages via scripts/package-windows
+# (PE structure, exe resources and import checks are verified
+# fail-closed there) and uploads the .zip with its SHA-256 manifests as
+# workflow artifacts only. The workflow never publishes a release, never
+# creates or moves tags and holds no write permissions (contents: read)
+# — a maintainer attaches artifacts to a release only after the
+# mandatory manual GUI check (docs/RELEASE-WINDOWS.md). Linux and macOS
+# packaging are untouched.
+#
+# No GUI launch is attempted here at all: GitHub-hosted Windows runners
+# provide no reliable interactive graphics session for a Fyne/GLFW
+# window, so CI claims nothing about GUI launch either way. The
+# mandatory packaged probes are the non-GUI CLI checks — `-help` exits 0
+# through the flag package and `-mode bogus` exits 2 after font/catalog
+# setup but before any GLFW window code (verified against fyne v2.8.4:
+# glfw.Init runs only at window creation or ShowAndRun). A real Windows
+# machine must run the visual GUI smoke check before any public
+# release; until then the artifact is a candidate.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Windows x64 package
+    runs-on: windows-2025
+    steps:
+      - name: Checkout (exact dispatch commit)
+        uses: actions/checkout@v7
+        with:
+          # github.sha is the commit the dispatched branch/tag resolves
+          # to; checking out by SHA removes any ref-name ambiguity and
+          # works for private repositories too.
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Set up Go (version from go.mod)
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      # The cgo Fyne/GLFW build needs a Windows-x64-targeting GCC. The
+      # GitHub-hosted Windows image ships MSYS2 with mingw-w64 at
+      # C:\msys64\mingw64; the step fails closed with a clear message if
+      # the image ever stops providing it.
+      - name: Locate mingw-w64 GCC (fail closed)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $mingw = "C:\msys64\mingw64\bin"
+          if (-not (Test-Path "$mingw\gcc.exe")) {
+            Write-Error "mingw-w64 gcc not found at $mingw\gcc.exe — the windows-2025 image no longer provides it; update this workflow"
+            exit 1
+          }
+          Add-Content -FilePath $env:GITHUB_PATH -Value $mingw
+          & "$mingw\gcc.exe" --version | Select-Object -First 1
+          if ($LASTEXITCODE -ne 0) { Write-Error "gcc --version failed (exit $LASTEXITCODE)"; exit 1 }
+
+      - name: Check gofmt (fail on unformatted files)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          # ErrorActionPreference alone does not fail a step on a native
+          # (external program) command's non-zero exit; the
+          # PSNativeCommandUseErrorActionPreference switch does (PS
+          # 7.3+), and the explicit $LASTEXITCODE checks make the
+          # guarantee independent of the runner's PowerShell version.
+          $PSNativeCommandUseErrorActionPreference = $true
+          $unformatted = @(gofmt -l .)
+          if ($unformatted.Count -gt 0) {
+            Write-Error "these files are not gofmt-formatted:`n$($unformatted -join "`n")"
+            exit 1
+          }
+
+      - name: Build, vet, test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          go build ./...
+          if ($LASTEXITCODE -ne 0) { Write-Error "go build failed (exit $LASTEXITCODE)"; exit 1 }
+          go vet ./...
+          if ($LASTEXITCODE -ne 0) { Write-Error "go vet failed (exit $LASTEXITCODE)"; exit 1 }
+          go test -count=1 ./...
+          if ($LASTEXITCODE -ne 0) { Write-Error "go test failed (exit $LASTEXITCODE)"; exit 1 }
+
+      # scripts/package-windows builds plasmidviewer.exe (GUI subsystem,
+      # -H=windowsgui), embeds icon/manifest/version-info resources with
+      # the pinned goversioninfo tool, verifies the PE (x64 machine, GUI
+      # subsystem, .rsrc section, system-only DLL imports), assembles the
+      # zip with SHA256SUMS.txt and writes the external .sha256 manifest.
+      # CC points at the mingw-w64 gcc added to PATH above; GOOS/GOARCH
+      # are set by the tool itself.
+      - name: Package (build + resources + PE verify + zip + SHA-256)
+        shell: pwsh
+        env:
+          CC: gcc
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          go run ./scripts/package-windows dist
+          if ($LASTEXITCODE -ne 0) { Write-Error "packaging failed (exit $LASTEXITCODE)"; exit 1 }
+
+      # Independent post-package verification of the artifact: external
+      # manifest, unpack, member list, internal SHA256SUMS.txt.
+      - name: Verify archive (checksums, members)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Set-Location dist
+          $zip = Get-ChildItem -Filter "plasmidviewer-windows-x64-*.zip" | Select-Object -First 1
+          if (-not $zip) { Write-Error "no package zip found in dist"; exit 1 }
+          $expected = (Get-Content "$($zip.Name).sha256" -Raw).Split(' ')[0].Trim()
+          $actual = (Get-FileHash -Algorithm SHA256 $zip.FullName).Hash
+          if ($actual -ine $expected) {
+            Write-Error "archive checksum mismatch: expected $expected, got $actual"
+            exit 1
+          }
+          Expand-Archive -Path $zip.FullName -DestinationPath unpack
+          $dir = Get-ChildItem unpack -Directory | Select-Object -First 1
+          if (-not $dir) { Write-Error "archive has no top-level directory"; exit 1 }
+          foreach ($member in @("plasmidviewer.exe", "LICENSE",
+                                 "restriction-enzymes.json", "README-WINDOWS.txt",
+                                 "SHA256SUMS.txt",
+                                 "notices/LICENSE-NotoSans-OFL.txt",
+                                 "notices/LICENSE-DejaVu.txt")) {
+            if (-not (Test-Path (Join-Path $dir.FullName $member))) {
+              Write-Error "missing member: $member"
+              exit 1
+            }
+          }
+          Set-Location $dir.FullName
+          Get-Content .\SHA256SUMS.txt | ForEach-Object {
+            $hash, $name = $_ -split '\s+', 2
+            $fileHash = (Get-FileHash -Algorithm SHA256 $name).Hash
+            if ($fileHash -ine $hash) {
+              Write-Error "member checksum mismatch: $name"
+              exit 1
+            }
+          }
+          Write-Host "archive verification OK: $($zip.Name), all members and checksums"
+
+      # Mandatory packaged probes on the verified unpack. Both exit
+      # before any GLFW window code (flag package for -help; the -mode
+      # check runs after font/catalog setup but before window creation),
+      # so they work on the runner regardless of a graphics session; a
+      # failure here means the packaged binary itself is broken — fatal.
+      # Start-Process -PassThru + WaitForExit(timeout): a GUI-subsystem
+      # exe is not waited on by the call operator, and a hung process
+      # must not hang the step. Only the exit code is checked (stdout /
+      # stderr of a GUI-subsystem image are not reliably captured on a
+      # runner).
+      - name: Packaged CLI probes (-help, -mode bogus)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $PSNativeCommandUseErrorActionPreference = $true
+          $exe = (Get-ChildItem dist -Recurse -Filter "plasmidviewer.exe" |
+                  Where-Object { $_.FullName -match "unpack" } |
+                  Select-Object -First 1).FullName
+          if (-not $exe) { Write-Error "packaged exe not found"; exit 1 }
+
+          function Invoke-PackagedProbe([string]$probeArgs, [int]$expectedExit, [int]$timeoutMs) {
+            $proc = Start-Process -FilePath $exe -ArgumentList $probeArgs -PassThru
+            if (-not $proc.WaitForExit($timeoutMs)) {
+              $proc.Kill()
+              Write-Error "probe '$probeArgs' did not exit within ${timeoutMs} ms"
+              exit 1
+            }
+            $proc.WaitForExit() # flush the exit code after a timed wait
+            if ($proc.ExitCode -ne $expectedExit) {
+              Write-Error "probe '$probeArgs' exited $($proc.ExitCode) (expected $expectedExit)"
+              exit 1
+            }
+            Write-Host "probe '$probeArgs' exited $expectedExit as expected"
+          }
+
+          Invoke-PackagedProbe "-help" 0 60000
+          Invoke-PackagedProbe "-mode bogus" 2 60000
+          Write-Host "packaged CLI probes OK: -help exits 0, -mode bogus exits 2"
+
+      # Artifacts only: the workflow holds no write access and attaches
+      # nothing to any release. These are CANDIDATE artifacts; a
+      # maintainer downloads them, runs the GUI check on a real Windows
+      # machine and only then attaches them to a release manually.
+      - name: Upload artifact (zip + SHA-256 manifest)
+        uses: actions/upload-artifact@v7
+        with:
+          name: plasmidviewer-windows-x64-${{ github.sha }}
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

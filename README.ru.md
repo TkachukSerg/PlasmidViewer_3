@@ -144,6 +144,20 @@ CI не создаёт релизов и ничего не прикрепляе�
 дистрибутивы и архитектуры не заявлены. Состав архива и порядок проверки —
 в [docs/README-LINUX.txt](docs/README-LINUX.txt).
 
+Кандидат релиза для **Windows x64** собирает вручную запускаемый workflow
+`windows-release` (`.github/workflows/windows-release.yml`): пакет
+`plasmidviewer-windows-x64-<sha>.zip` — единственный переносимый
+GUI-исполняемый файл `plasmidviewer.exe` (без консоли при обычном запуске,
+со встроенными иконкой, манифестом и данными версии, только системные DLL)
+плюс `LICENSE`, файл-спутник `restriction-enzymes.json`,
+`README-WINDOWS.txt`, лицензии внедрённых шрифтов и `SHA256SUMS.txt`, с
+манифестами SHA-256. CI проверяет тесты, структуру PE и не-GUI CLI-пробы;
+сам запуск GUI проверяется вручную на настоящей Windows-машине до публичного
+релиза (исполняемый файл не подписан — SmartScreen может предупредить).
+Подробности о workflow и сборка кросс-компиляцией локально — в
+[docs/RELEASE-WINDOWS.md](docs/RELEASE-WINDOWS.md); состав пакета и быстрый
+старт — в [docs/README-WINDOWS.txt](docs/README-WINDOWS.txt).
+
 ## Интерфейс
 
 ### Окно и тулбар
@@ -457,3 +471,7 @@ DejaVu Sans Mono — DejaVu); тексты их лицензий лежат в `
 - Каталог рестриктаз — схема и правила правки:
   [docs/restriction-catalog.md](docs/restriction-catalog.md)
 - Состав Linux-пакета: [docs/README-LINUX.txt](docs/README-LINUX.txt)
+- Состав Windows-пакета и быстрый старт:
+  [docs/README-WINDOWS.txt](docs/README-WINDOWS.txt)
+- Workflow упаковки Windows и политика кандидатов:
+  [docs/RELEASE-WINDOWS.md](docs/RELEASE-WINDOWS.md)
