@@ -1,0 +1,21 @@
+# Line-ending policy for the Windows release pipeline.
+#
+# Go sources must reach gofmt — and the CI gofmt gate — as LF on every
+# platform. A native Windows checkout with core.autocrlf=true (the
+# GitHub-hosted Windows runner setting) otherwise rewrites *.go to CRLF
+# and gofmt -l flags every file (observed in run 50533416200).
+*.go text eol=lf
+
+# Files scripts/package-windows byte-copies into the release ZIP must
+# stay byte-identical to the repository blob on every platform, so a
+# Windows-built candidate cannot diverge from the SHA256-verified Linux
+# one; the restriction-enzyme catalog is external data that must ship
+# verbatim. All listed blobs are LF, so this is a no-op on Linux/macOS.
+# internal/fontres/LICENSE-NotoSans-OFL.txt is deliberately NOT listed:
+# its committed blob is CRLF and already ships byte-identical on every
+# platform; an eol=lf rule would not normalize the checkout and would
+# only make git report the file as modified on Windows runners.
+/LICENSE text eol=lf
+/restriction-enzymes.json text eol=lf
+/docs/README-WINDOWS.txt text eol=lf
+/internal/fontres/LICENSE-DejaVu.txt text eol=lf
