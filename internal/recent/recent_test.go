@@ -31,18 +31,25 @@ func (s *memStore) Save(paths []string) {
 	s.paths = append(s.paths, paths...)
 }
 
-func path(i int) string { return "/tmp/dir/f" + string(rune('a'+i)) + ".gb" }
+// path returns a distinct fake file path inside dir. The paths are built
+// with filepath.Join so they are native absolute paths (drive-lettered on
+// Windows), which Normalize keeps byte-for-byte: the expectations below
+// hold unchanged on every platform.
+func path(dir string, i int) string {
+	return filepath.Join(dir, "f"+string(rune('a'+i))+".gb")
+}
 
 // TestAddOrderCapAndDedup checks the core list rules: newest first, the
 // cap of MaxEntries, deduplication that moves an entry to the front, and
 // persistence of every change.
 func TestAddOrderCapAndDedup(t *testing.T) {
+	dir := t.TempDir()
 	store := &memStore{}
 	l := NewList(store)
 
 	// Cap: ten distinct adds keep only the eight newest, newest first.
 	for i := 0; i < 10; i++ {
-		if !l.Add(path(i)) {
+		if !l.Add(path(dir, i)) {
 			t.Fatalf("add %d must change the list", i)
 		}
 	}
@@ -50,7 +57,7 @@ func TestAddOrderCapAndDedup(t *testing.T) {
 	if len(got) != MaxEntries {
 		t.Fatalf("entries = %d, want the cap of %d", len(got), MaxEntries)
 	}
-	want := []string{path(9), path(8), path(7), path(6), path(5), path(4), path(3), path(2)}
+	want := []string{path(dir, 9), path(dir, 8), path(dir, 7), path(dir, 6), path(dir, 5), path(dir, 4), path(dir, 3), path(dir, 2)}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("entries = %v, want %v (newest first, oldest dropped)", got, want)
 	}
@@ -60,23 +67,23 @@ func TestAddOrderCapAndDedup(t *testing.T) {
 
 	// Dedup: re-adding an older entry moves it to the front without
 	// growing the list.
-	if !l.Add(path(2)) {
+	if !l.Add(path(dir, 2)) {
 		t.Fatal("re-adding an older entry must change the order")
 	}
 	got = l.Entries()
-	want = []string{path(2), path(9), path(8), path(7), path(6), path(5), path(4), path(3)}
+	want = []string{path(dir, 2), path(dir, 9), path(dir, 8), path(dir, 7), path(dir, 6), path(dir, 5), path(dir, 4), path(dir, 3)}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("entries after re-add = %v, want %v", got, want)
 	}
 	for _, p := range got[1:] {
-		if p == path(2) {
+		if p == path(dir, 2) {
 			t.Fatal("path(2) must appear exactly once")
 		}
 	}
 
 	// Adding the current newest again is a no-op: no save, no change.
 	saves := store.saves
-	if l.Add(path(2)) {
+	if l.Add(path(dir, 2)) {
 		t.Fatal("re-adding the newest entry must report no change")
 	}
 	if store.saves != saves {
@@ -118,10 +125,11 @@ func TestAddNormalizesRelativePath(t *testing.T) {
 // TestClear checks that Clear empties the list, persists the empty state
 // and keeps the list usable afterwards.
 func TestClear(t *testing.T) {
+	dir := t.TempDir()
 	store := &memStore{}
 	l := NewList(store)
-	l.Add(path(0))
-	l.Add(path(1))
+	l.Add(path(dir, 0))
+	l.Add(path(dir, 1))
 
 	l.Clear()
 	if got := l.Entries(); len(got) != 0 {
@@ -130,7 +138,7 @@ func TestClear(t *testing.T) {
 	if len(store.paths) != 0 {
 		t.Fatalf("stored after clear = %v, want empty", store.paths)
 	}
-	if !l.Add(path(0)) {
+	if !l.Add(path(dir, 0)) {
 		t.Fatal("the list must stay usable after clear")
 	}
 }
@@ -139,12 +147,13 @@ func TestClear(t *testing.T) {
 // is normalized, deduplicated and capped like any add, invalid entries
 // are dropped, and a malformed store starts empty.
 func TestNewListRestoresAndSanitizes(t *testing.T) {
+	dir := t.TempDir()
 	// Stored lists are newest first, like every Add persists.
 	stored := make([]string, 0, 12)
 	for i := 9; i >= 0; i-- {
-		stored = append(stored, path(i))
+		stored = append(stored, path(dir, i))
 	}
-	stored = append(stored, path(9), "") // duplicate and invalid entry
+	stored = append(stored, path(dir, 9), "") // duplicate and invalid entry
 	store := &memStore{paths: stored}
 
 	l := NewList(store)
@@ -152,13 +161,14 @@ func TestNewListRestoresAndSanitizes(t *testing.T) {
 	if len(got) != MaxEntries {
 		t.Fatalf("restored entries = %d, want the cap of %d", len(got), MaxEntries)
 	}
-	want := []string{path(9), path(8), path(7), path(6), path(5), path(4), path(3), path(2)}
+	want := []string{path(dir, 9), path(dir, 8), path(dir, 7), path(dir, 6), path(dir, 5), path(dir, 4), path(dir, 3), path(dir, 2)}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("restored = %v, want %v", got, want)
 	}
 
-	broken := NewList(&memStore{paths: []string{"/ok.gb", ""}})
-	if got := broken.Entries(); !reflect.DeepEqual(got, []string{"/ok.gb"}) {
+	ok := filepath.Join(dir, "ok.gb")
+	broken := NewList(&memStore{paths: []string{ok, ""}})
+	if got := broken.Entries(); !reflect.DeepEqual(got, []string{ok}) {
 		t.Fatalf("invalid entries must be dropped: %v", got)
 	}
 }

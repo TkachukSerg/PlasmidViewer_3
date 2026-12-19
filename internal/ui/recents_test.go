@@ -137,8 +137,14 @@ func TestRecentLabelsNestedCollision(t *testing.T) {
 // scheme yields its path, every other scheme is rejected so it can never
 // be persisted or re-opened from the recent list.
 func TestLocalPathFromURISkipsNonLocal(t *testing.T) {
-	fileURI := storage.NewFileURI("/tmp/x/plasmid.gb")
-	if p, ok := localPathFromURI(fileURI); !ok || p != "/tmp/x/plasmid.gb" {
+	// The URI is built from a native absolute path (drive-lettered on
+	// Windows) — the shape the file dialog and the recent-list round trip
+	// (storage.NewFileURI) actually produce, so the gate is exercised with
+	// an app-accepted URI on every platform. localPathFromURI returns the
+	// URI path form: slash-separated, as a file URI carries it.
+	native := filepath.Join(t.TempDir(), "plasmid.gb")
+	fileURI := storage.NewFileURI(native)
+	if p, ok := localPathFromURI(fileURI); !ok || p != filepath.ToSlash(native) {
 		t.Errorf("file URI = %q, %v; want the path with ok", p, ok)
 	}
 	httpURI, err := storage.ParseURI("http://share.example/plasmid.gb")
@@ -181,14 +187,19 @@ func (u fakeURI) Fragment() string  { return "" }
 // translated into a local path; remote authorities and unsafe path
 // structures (empty or relative) are rejected instead of translated.
 func TestLocalPathFromURIAuthorityGate(t *testing.T) {
-	if p, ok := localPathFromURI(fakeURI{scheme: "file", path: "/tmp/x.gb"}); !ok || p != "/tmp/x.gb" {
+	// The path side uses a native absolute path in URI form (slash
+	// separated, drive-lettered on Windows), so the accepted cases stay
+	// accepted on every platform; the rejection cases below are
+	// platform-independent.
+	native := filepath.ToSlash(filepath.Join(t.TempDir(), "x.gb"))
+	if p, ok := localPathFromURI(fakeURI{scheme: "file", path: native}); !ok || p != native {
 		t.Errorf("no-authority file URI = %q, %v; want the path with ok", p, ok)
 	}
-	if p, ok := localPathFromURI(fakeURI{scheme: "file", authority: "localhost", path: "/tmp/x.gb"}); !ok || p != "/tmp/x.gb" {
+	if p, ok := localPathFromURI(fakeURI{scheme: "file", authority: "localhost", path: native}); !ok || p != native {
 		t.Errorf("localhost file URI = %q, %v; want the path with ok", p, ok)
 	}
 	for _, authority := range []string{"share", "files.example.com", "user@share", "192.168.0.5", "[::1]"} {
-		if p, ok := localPathFromURI(fakeURI{scheme: "file", authority: authority, path: "/tmp/x.gb"}); ok {
+		if p, ok := localPathFromURI(fakeURI{scheme: "file", authority: authority, path: native}); ok {
 			t.Errorf("remote authority %q must be rejected, got path %q", authority, p)
 		}
 	}

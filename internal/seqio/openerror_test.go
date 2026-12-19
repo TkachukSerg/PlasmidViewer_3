@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"unicode/utf8"
@@ -88,9 +89,21 @@ func TestOpenErrorReadMissingFile(t *testing.T) {
 }
 
 // TestOpenErrorReadNoPermission checks the read category for a permission
-// failure: the permission cause stays reachable and the message says so
-// without echoing the os error (which carries the full path).
+// failure against a real file: the permission cause stays reachable and
+// the message says so without echoing the os error (which carries the full
+// path). This is a POSIX integration check — see the Windows skip below;
+// the OS-independent classification it exercises is pinned on every
+// platform by TestOpenErrorReadPermissionSynthetic.
 func TestOpenErrorReadNoPermission(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		// os.Chmod on Windows only toggles the read-only attribute and never
+		// denies reads, so a chmod-000 file still opens and parses; a real
+		// denial would need NTFS ACLs, which this portable unit test does not
+		// set up. Go maps ERROR_ACCESS_DENIED/EACCES/EPERM to fs.ErrPermission
+		// on every platform, so the classification is covered everywhere by
+		// TestOpenErrorReadPermissionSynthetic and end-to-end here on POSIX.
+		t.Skip("POSIX-only integration check: chmod does not deny reads on Windows")
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a chmod-000 file is still readable by root")
 	}
@@ -117,6 +130,34 @@ func TestOpenErrorReadNoPermission(t *testing.T) {
 		t.Errorf("message %q lacks the permission reason", msg)
 	}
 	if strings.Contains(msg, dir) || strings.Contains(msg, "permission denied") {
+		t.Errorf("message %q leaks the path or the raw os error", msg)
+	}
+}
+
+// TestOpenErrorReadPermissionSynthetic pins the OS-independent part of the
+// permission diagnostic on every platform: a read failure classified the
+// way Open classifies it — category, base name and the underlying cause —
+// keeps the permission cause reachable through errors.Is, renders the
+// permission reason and never echoes the os error (which carries the full
+// path). The cause has the shape the OS returns (a *fs.PathError around
+// fs.ErrPermission); Go maps ERROR_ACCESS_DENIED/EACCES/EPERM to
+// fs.ErrPermission on every platform, so this holds where the chmod-based
+// integration check above runs — and on Windows, where it does not.
+func TestOpenErrorReadPermissionSynthetic(t *testing.T) {
+	p := filepath.Join("/secret/dir", "secret.gb") // synthetic: never touched on disk
+	err := &OpenError{Category: CategoryRead, Name: baseName(p),
+		Cause: &fs.PathError{Op: "open", Path: p, Err: fs.ErrPermission}}
+	if !errors.Is(err, fs.ErrPermission) {
+		t.Error("the underlying permission cause must stay reachable through errors.Is")
+	}
+	msg := err.Error()
+	if !strings.Contains(msg, "нет прав") {
+		t.Errorf("message %q lacks the permission reason", msg)
+	}
+	if !strings.Contains(msg, "secret.gb") {
+		t.Errorf("message %q lacks the file base name", msg)
+	}
+	if strings.Contains(msg, "/secret/dir") || strings.Contains(msg, "permission denied") {
 		t.Errorf("message %q leaks the path or the raw os error", msg)
 	}
 }
