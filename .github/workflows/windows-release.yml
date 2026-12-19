@@ -4,8 +4,9 @@ name: Windows release packaging
 # CANDIDATE. The branch or tag selected at dispatch resolves to a commit
 # (github.sha; for a tag, the commit the tag points at) and the job
 # checks out exactly that SHA. It builds on a native GitHub-hosted
-# Windows runner with a mingw-w64 GCC toolchain for the cgo Fyne/GLFW
-# build, runs the full test gate, packages via scripts/package-windows
+# Windows runner with an explicitly provisioned mingw-w64 UCRT64 GCC
+# toolchain (MSYS2) for the cgo Fyne/GLFW build, runs the full test
+# gate, packages via scripts/package-windows
 # (PE structure, exe resources and import checks are verified
 # fail-closed there) and uploads the .zip with its SHA-256 manifests as
 # workflow artifacts only. The workflow never publishes a release, never
@@ -50,17 +51,45 @@ jobs:
           go-version-file: go.mod
 
       # The cgo Fyne/GLFW build needs a Windows-x64-targeting GCC. The
-      # GitHub-hosted Windows image ships MSYS2 with mingw-w64 at
-      # C:\msys64\mingw64; the step fails closed with a clear message if
-      # the image ever stops providing it.
-      - name: Locate mingw-w64 GCC (fail closed)
+      # windows-2025 image no longer provides the MSYS2 MINGW64
+      # toolchain this workflow used to assume (C:\msys64\mingw64), and
+      # MSYS2 itself deprecated MINGW32/MINGW64 upstream — UCRT64 is
+      # the supported x64 environment. Provision the toolchain
+      # explicitly with the official msys2/setup-msys2 action, pinned to
+      # the v2.35.0 release tag (verified against its action.yml,
+      # README and sources at that tag: msystem defaults to the
+      # deprecated MINGW64, so it is set explicitly; update:true keeps
+      # the pacman database fresh so the package name resolves against
+      # the current repository — pacman then pulls the current
+      # binutils/crt/headers chain as dependencies of
+      # mingw-w64-ucrt-x86_64-gcc, robust to package renames).
+      - name: Provision mingw-w64 UCRT64 GCC (MSYS2)
+        id: msys2
+        uses: msys2/setup-msys2@v2.35.0
+        with:
+          msystem: UCRT64
+          update: true
+          install: mingw-w64-ucrt-x86_64-gcc
+
+      # The action exports MSYSTEM and provides `msys2 -c`, but does not
+      # add the toolchain's bin directory to the runner PATH; add it
+      # from the action's msys2-location output (no hard-coded
+      # C:\msys64) and keep the fail-closed guarantee: the step fails if
+      # gcc.exe is absent or does not run.
+      - name: Put UCRT64 GCC on PATH and verify (fail closed)
         shell: pwsh
+        env:
+          MSYS2_LOCATION: ${{ steps.msys2.outputs.msys2-location }}
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true
-          $mingw = "C:\msys64\mingw64\bin"
+          if (-not $env:MSYS2_LOCATION) {
+            Write-Error "setup-msys2 produced no msys2-location output"
+            exit 1
+          }
+          $mingw = Join-Path $env:MSYS2_LOCATION "ucrt64\bin"
           if (-not (Test-Path "$mingw\gcc.exe")) {
-            Write-Error "mingw-w64 gcc not found at $mingw\gcc.exe — the windows-2025 image no longer provides it; update this workflow"
+            Write-Error "mingw-w64 UCRT64 gcc not found at $mingw\gcc.exe — MSYS2 provisioning failed; update this workflow"
             exit 1
           }
           Add-Content -FilePath $env:GITHUB_PATH -Value $mingw
@@ -85,6 +114,11 @@ jobs:
 
       - name: Build, vet, test
         shell: pwsh
+        env:
+          # The Fyne/GLFW cgo packages in ./... compile against the
+          # provisioned UCRT64 gcc (on PATH above); CGO_ENABLED
+          # defaults to 1 on the runner.
+          CC: gcc
         run: |
           $ErrorActionPreference = "Stop"
           $PSNativeCommandUseErrorActionPreference = $true

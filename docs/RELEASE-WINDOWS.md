@@ -17,11 +17,24 @@ write permissions (`contents: read`). Linux (`ci.yml` +
   selected at dispatch resolves to a commit (`github.sha`; for a tag, the
   commit the tag points at) and the job checks out exactly that SHA — no
   ref-name matching, and it works for private repositories too.
-- Toolchain: Go from `go.mod` plus the MSYS2 mingw-w64 GCC shipped with the
-  `windows-2025` image (`C:\msys64\mingw64\bin`, added to `PATH`, step
-  fails closed if missing). The Fyne/GLFW build is cgo, so a
-  Windows-x64-targeting GCC is mandatory; `CC=gcc` is passed to the
-  packaging tool.
+- Toolchain: Go from `go.mod` plus a mingw-w64 **UCRT64** GCC provisioned
+  explicitly by the official `msys2/setup-msys2` action, pinned to the
+  `v2.35.0` release tag (verified against its action.yml, README and
+  sources at that tag). `msystem: UCRT64` is set explicitly because the
+  action's default is the deprecated MINGW64; `update: true` keeps the
+  pacman database fresh so the package name resolves against the current
+  repository — pacman then pulls the current binutils/crt/headers chain
+  as dependencies of `mingw-w64-ucrt-x86_64-gcc`, robust to package
+  renames. The `windows-2025` image no longer provides the MSYS2 MINGW64
+  toolchain the workflow used to assume (`C:\msys64\mingw64`), and MSYS2
+  itself deprecated MINGW32/MINGW64 upstream — UCRT64 is the supported
+  x64 environment. The action exports `MSYSTEM` but does not add the
+  toolchain to the runner `PATH`; the workflow adds
+  `<msys2-location>\ucrt64\bin` from the action's `msys2-location`
+  output (no hard-coded `C:\msys64`) and fails closed if `gcc.exe` is
+  absent or does not run. The Fyne/GLFW build is cgo, so a
+  Windows-x64-targeting GCC is mandatory; `CC=gcc` is passed to the gate
+  and the packaging tool.
 - Gate: `gofmt` check, `go build ./...`, `go vet ./...`,
   `go test -count=1 ./...` on the resolved commit.
 - Packaging (`go run ./scripts/package-windows dist`):
@@ -36,7 +49,14 @@ write permissions (`contents: read`). Linux (`ci.yml` +
     untouched;
   - fail-closed PE verification before archiving: x86-64 machine, Windows
     GUI subsystem, `.rsrc` section present, DLL imports restricted to
-    Windows system DLLs (the package stays a single portable executable);
+    Windows system DLLs (the package stays a single portable
+    executable). The allowlist covers both UCRT linkage variants:
+    `ucrtbase.dll` (what the MSYS2 UCRT64 toolchain links — its CRT
+    import-library inventory contains no API-set libraries) and the
+    `api-ms-win-crt-*-l1-1-0.dll` API-set imports emitted by
+    llvm-mingw's clang (the documented local option below). Both are
+    Windows 10+ system components; a toolchain emitting any other name
+    fails the gate by design;
   - the ZIP carries the top-level directory with `plasmidviewer.exe`,
     `LICENSE`, the unchanged `restriction-enzymes.json` sidecar,
     `README-WINDOWS.txt`, both embedded-font license notices and
@@ -80,8 +100,18 @@ CC=x86_64-w64-mingw32-gcc go run ./scripts/package-windows dist
 The tool sets `GOOS=windows GOARCH=amd64 CGO_ENABLED=1` itself; it needs
 `git` and the module proxy (or a warm module cache) for the pinned
 goversioninfo tool. On native Windows the same command works with
-`CC=gcc` from MSYS2 mingw64. The workflow and local runs share this one
-tool, so artifacts cannot diverge by packaging logic.
+`CC=gcc` from the MSYS2 UCRT64 environment (`C:\msys64\ucrt64\bin` on
+`PATH`; the workflow provisions it via `msys2/setup-msys2`). The
+workflow and local runs share this one tool, so artifacts cannot diverge
+by packaging logic.
+
+A UCRT-linking toolchain changes only the CRT imports: the MSYS2 UCRT64
+GCC links `ucrtbase.dll`, while llvm-mingw's clang imports the
+`api-ms-win-crt-*-l1-1-0.dll` API sets (both allowlisted; both are
+Windows 10+ system components — the loader resolves the API sets to
+`ucrtbase.dll`). A toolchain emitting any other import name fails the PE
+verification by design — add the observed name to `systemDLLAllowlist`
+only after verifying it is a Windows system component.
 
 ## Known limitations (not claimed)
 

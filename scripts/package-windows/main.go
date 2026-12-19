@@ -30,8 +30,10 @@
 // Requirements: go >= go.mod, git, and a Windows-x64-targeting C compiler
 // for the cgo Fyne/GLFW build, passed through the environment:
 //
-//   - on a native Windows runner: CC=gcc with the MSYS2 mingw64 bin
-//     directory on PATH (.github/workflows/windows-release.yml);
+//   - on a native Windows runner: CC=gcc with the MSYS2 UCRT64 bin
+//     directory on PATH (provisioned by msys2/setup-msys2 in
+//     .github/workflows/windows-release.yml; MSYS2 MINGW64 is
+//     deprecated upstream);
 //   - cross-compiling from Linux: CC=x86_64-w64-mingw32-gcc with the
 //     mingw-w64 toolchain on PATH (see docs/RELEASE-WINDOWS.md).
 //
@@ -97,10 +99,31 @@ var systemDLLAllowlist = map[string]bool{
 	"cfgmgr32.dll":   true,
 	"version.dll":    true,
 	"msvcrt.dll":     true,
-	"bcrypt.dll":     true,
-	"ncrypt.dll":     true,
-	"secur32.dll":    true,
-	"crypt32.dll":    true,
+	// UCRT linkage variants. The MSYS2 UCRT64 toolchain (the CI
+	// compiler) links ucrtbase.dll directly — its CRT import-library
+	// inventory (mingw-w64-ucrt-x86_64-crt) contains libucrtbase.a and
+	// no api-ms-win-crt libraries. UCRT toolchains that import the UCRT
+	// API-set schema instead — llvm-mingw's clang, the documented local
+	// cross option, verified against a real build of this app — emit the
+	// api-ms-win-crt-*-l1-1-0.dll names below. Both families are
+	// Windows 10+ system components (the loader resolves the API sets
+	// to ucrtbase.dll). The names stay exact so the allowlist remains
+	// fail-closed for anything else.
+	"ucrtbase.dll":                          true,
+	"api-ms-win-crt-convert-l1-1-0.dll":     true,
+	"api-ms-win-crt-environment-l1-1-0.dll": true,
+	"api-ms-win-crt-heap-l1-1-0.dll":        true,
+	"api-ms-win-crt-locale-l1-1-0.dll":      true,
+	"api-ms-win-crt-math-l1-1-0.dll":        true,
+	"api-ms-win-crt-private-l1-1-0.dll":     true,
+	"api-ms-win-crt-runtime-l1-1-0.dll":     true,
+	"api-ms-win-crt-stdio-l1-1-0.dll":       true,
+	"api-ms-win-crt-string-l1-1-0.dll":      true,
+	"api-ms-win-crt-utility-l1-1-0.dll":     true,
+	"bcrypt.dll":                            true,
+	"ncrypt.dll":                            true,
+	"secur32.dll":                           true,
+	"crypt32.dll":                           true,
 }
 
 // appMeta carries the fields this tool needs from FyneApp.toml.
@@ -147,7 +170,7 @@ func run() error {
 	// check it before allocating any resources.
 	if os.Getenv("CC") == "" {
 		return fmt.Errorf("CC is not set: point it at a Windows-x64-targeting C compiler " +
-			"(native Windows: gcc from MSYS2 mingw64; Linux cross: x86_64-w64-mingw32-gcc)")
+			"(native Windows: gcc from MSYS2 UCRT64; Linux cross: x86_64-w64-mingw32-gcc)")
 	}
 
 	pkgDir := filepath.Join(root, "cmd", "plasmidviewer")
