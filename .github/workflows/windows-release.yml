@@ -92,7 +92,7 @@ jobs:
             Write-Error "mingw-w64 UCRT64 gcc not found at $mingw\gcc.exe — MSYS2 provisioning failed; update this workflow"
             exit 1
           }
-          Add-Content -FilePath $env:GITHUB_PATH -Value $mingw
+          Add-Content -LiteralPath $env:GITHUB_PATH -Value $mingw -Encoding utf8
           & "$mingw\gcc.exe" --version | Select-Object -First 1
           if ($LASTEXITCODE -ne 0) { Write-Error "gcc --version failed (exit $LASTEXITCODE)"; exit 1 }
 
