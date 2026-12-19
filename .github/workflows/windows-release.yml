@@ -93,7 +93,13 @@ jobs:
             exit 1
           }
           Add-Content -LiteralPath $env:GITHUB_PATH -Value $mingw -Encoding utf8
-          & "$mingw\gcc.exe" --version | Select-Object -First 1
+          # Run the native command directly: piping it into an
+          # early-terminating pipeline (Select-Object -First 1) stops the
+          # pipeline as soon as one line is read, which can kill the
+          # process before it exits normally and leave $LASTEXITCODE
+          # unset — the step then reports an empty exit code even though
+          # gcc itself succeeded (observed in run 50532818467).
+          & "$mingw\gcc.exe" --version
           if ($LASTEXITCODE -ne 0) { Write-Error "gcc --version failed (exit $LASTEXITCODE)"; exit 1 }
 
       - name: Check gofmt (fail on unformatted files)
